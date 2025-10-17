@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BOLTZ Timer</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#c40000">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <style>
+    :root{
+      --red:#c40000;
+      --red-2:#b10000;
+      --white:#fff;
+      --gray-10:#f7f7f7;
+      --gray-30:#e5e5e5;
+      --gray-50:#c9c9c9;
+      --gray-70:#9a9a9a;
+      --gray-90:#4a4a4a;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--red);color:var(--white);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,'Helvetica Neue',Arial}
+    header{padding:16px 20px;font-weight:800;letter-spacing:.5px}
+    .tabs{display:flex;gap:8px;padding:8px 12px}
+    .tab{flex:1;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.35);text-align:center;cursor:pointer;background:rgba(255,255,255,.06)}
+    .tab.active{background:var(--white);color:var(--red);font-weight:700}
+    main{padding:12px}
+    .card{background:var(--white);color:var(--red);border-radius:16px;padding:14px;margin:10px 0}
+    .btn{display:inline-block;background:var(--white);color:var(--red);border:none;border-radius:12px;padding:14px 18px;font-weight:800;letter-spacing:.5px;cursor:pointer}
+    .btn.secondary{background:transparent;color:var(--white);border:1px solid rgba(255,255,255,.6)}
+    .grid{display:grid;gap:10px}
+    .grid.cols2{grid-template-columns:1fr 1fr}
+    .category{background:var(--white);color:var(--red);border-radius:12px;padding:14px 16px;font-weight:800;letter-spacing:.5px;cursor:pointer;text-transform:uppercase}
+    .category.active{outline:3px solid rgba(255,255,255,.9)}
+    .timer{font-size:56px;font-weight:900;text-align:center;margin:8px 0 16px}
+    .toolbar{display:flex;gap:10px;justify-content:center;margin-top:6px}
+    .muted{opacity:.85}
+    h2{margin:8px 0 10px;font-weight:900;letter-spacing:.6px}
+    canvas{width:100%;height:260px;background:rgba(255,255,255,.06);border-radius:14px}
+    .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .chip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);padding:6px 10px;border-radius:999px}
+    .chip .box{width:14px;height:14px;border-radius:3px;background:var(--white);}
+    .row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px dashed rgba(255,255,255,.25)}
+    .row:last-child{border-bottom:0}
+    input, select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--gray-30);}
+    label{font-size:12px;opacity:.9;display:block;margin-bottom:6px}
+    .small{font-size:12px;opacity:.8}
+    footer{height:24px}
+    a.link{color:#ffe7e7}
+  </style>
+</head>
+<body>
+  <header>BOLTZ TIMER</header>
+
+  <div class="tabs">
+    <div class="tab active" data-screen="track">RASTREAR</div>
+    <div class="tab" data-screen="report">RELATÓRIO</div>
+    <div class="tab" data-screen="history">HISTÓRICO</div>
+    <div class="tab" data-screen="more">MAIS</div>
+  </div>
+
+  <main>
+    <!-- TRACK SCREEN -->
+    <section id="screen-track">
+      <h2>CATEGORIAS</h2>
+      <div id="category-list" class="grid"></div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="muted small">ATIVIDADE ATUAL</div>
+        <div id="current-activity" style="font-weight:900;letter-spacing:.5px;margin:6px 0 8px;text-transform:uppercase">—</div>
+        <div class="timer" id="timer">00:00:00</div>
+        <div class="toolbar">
+          <button class="btn" id="btn-start">INICIAR</button>
+          <button class="btn secondary" id="btn-pause">PAUSAR</button>
+          <button class="btn secondary" id="btn-save" disabled>SALVAR</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row"><div>SESSÕES HOJE</div><div id="today-total">0h</div></div>
+        <div id="today-sessions"></div>
+      </div>
+    </section>
+
+    <!-- REPORT SCREEN -->
+    <section id="screen-report" style="display:none">
+      <h2>RELATÓRIO</h2>
+      <div class="grid cols2">
+        <button class="btn" id="view-day">DIA</button>
+        <button class="btn" id="view-week">SEMANA</button>
+      </div>
+      <div style="margin-top:12px"><canvas id="canvas-report" width="1200" height="520"></canvas></div>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <!-- HISTORY SCREEN -->
+    <section id="screen-history" style="display:none">
+      <h2>HISTÓRICO</h2>
+      <div class="grid cols2 card" style="background:transparent;color:var(--white);border:1px solid rgba(255,255,255,.35)">
+        <div>
+          <label>INÍCIO</label>
+          <input type="date" id="filter-from">
+        </div>
+        <div>
+          <label>FIM</label>
+          <input type="date" id="filter-to">
+        </div>
+        <div class="grid cols2" style="grid-column:1/-1;margin-top:8px">
+          <button class="btn" id="apply-filter">FILTRAR</button>
+          <button class="btn secondary" id="export-csv">EXPORTAR CSV</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row"><div>SESSÕES</div><div id="range-total">0h</div></div>
+        <div id="history-list"></div>
+      </div>
+    </section>
+
+    <!-- MORE SCREEN -->
+    <section id="screen-more" style="display:none">
+      <h2>MAIS</h2>
+      <div class="card" style="background:transparent;color:var(--white);border:1px solid rgba(255,255,255,.35)">
+        <h3 style="margin:0 0 8px">METAS</h3>
+        <div class="grid cols2">
+          <div>
+            <label>META DIÁRIA (HORAS)</label>
+            <input id="goal-daily" type="number" min="0" step="0.5">
+          </div>
+          <div>
+            <label>META SEMANAL (HORAS)</label>
+            <input id="goal-weekly" type="number" min="0" step="1">
+          </div>
+        </div>
+        <div class="small" id="goal-progress" style="margin-top:8px"></div>
+      </div>
+
+      <div class="card" style="background:transparent;color:var(--white);border:1px solid rgba(255,255,255,.35)">
+        <h3 style="margin:0 0 8px">CATEGORIAS</h3>
+        <div id="category-manage"></div>
+      </div>
+
+      <div class="small" style="margin-top:10px">
+        PWA pronto: instale no celular via menu “Adicionar à tela inicial”. Código aberto: <a class="link" href="https://opensource.org/licenses/MIT" target="_blank">MIT</a>.
+      </div>
+    </section>
+  </main>
+
+  <footer></footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
